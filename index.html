@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>واحة المعرفة الذكية — الألعاب التفاعلية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0F172A; --slate: #1E293B; --cyan: #22D3EE;
+    --gold: #F59E0B; --green: #10B981; --red: #EF4444; --text: #F8FAFC;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; }
+  body { background: radial-gradient(circle at top, #1E293B, #0F172A); color: var(--text); min-height: 100vh; padding: 18px; }
+  .container { max-width: 980px; margin: 0 auto; }
+  header { text-align: center; padding: 18px 22px; background: rgba(30,41,59,0.85); border: 2px solid var(--cyan); border-radius: 22px; margin-bottom: 18px; }
+  header h1 { color: var(--gold); font-size: 1.75rem; font-weight: 900; }
+  header p { color: #CBD5E1; font-size: 0.95rem; margin-top: 4px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 18px; }
+  .tab { background: var(--slate); color: var(--text); border: 2px solid rgba(255,255,255,0.15); padding: 10px 18px; border-radius: 14px; cursor: pointer; font-weight: 700; font-size: 0.95rem; transition: 0.2s; }
+  .tab.active, .tab:hover { background: var(--cyan); color: var(--navy); border-color: var(--cyan); }
+  .panel { display: none; background: rgba(30,41,59,0.92); border: 2px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 22px; }
+  .panel.active { display: block; }
+  .hud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--navy); padding: 12px 18px; border-radius: 14px; border: 2px solid var(--gold); margin-bottom: 16px; font-weight: 700; }
+  .hud span b { color: var(--gold); font-size: 1.2rem; }
+  .guide-tip { background: rgba(34,211,238,0.12); border-right: 5px solid var(--cyan); padding: 10px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 700; font-size: 0.95rem; }
+  .btn-main { background: var(--gold); color: var(--navy); border: none; padding: 9px 18px; border-radius: 12px; font-weight: 900; cursor: pointer; font-size: 0.95rem; }
+  .btn-main:hover { filter: brightness(1.08); }
+
+  .tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 92px; padding: 14px; background: rgba(15,23,42,0.7); border: 2px dashed rgba(255,255,255,0.2); border-radius: 16px; margin-bottom: 18px; }
+  .drag-card {
+    background: linear-gradient(135deg, #334155, #1E293B); border: 2px solid var(--cyan);
+    color: #fff; padding: 10px 16px; border-radius: 12px; cursor: grab; font-weight: 700;
+    font-size: 0.95rem; transition: transform 0.15s, border-color 0.15s;
+  }
+  .drag-card.selected { border-color: var(--gold); transform: scale(1.06); box-shadow: 0 0 14px rgba(245,158,11,0.5); }
+  .bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media(max-width:650px){ .bins { grid-template-columns: 1fr; } }
+  .bin {
+    background: var(--navy); border: 3px solid rgba(255,255,255,0.2); border-radius: 18px;
+    padding: 16px; min-height: 170px; text-align: center; cursor: pointer; transition: 0.2s;
+  }
+  .bin.over { border-color: var(--gold); background: rgba(245,158,11,0.12); transform: scale(1.02); }
+  .bin h3 { font-size: 1.15rem; margin-bottom: 6px; }
+  .bin p { font-size: 0.82rem; color: #94A3B8; margin-bottom: 10px; }
+  .bin-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .mini-ok { background: rgba(16,185,129,0.2); border: 1.5px solid var(--green); color: #A7F3D0; padding: 4px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; }
+
+  .mem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media(max-width:600px){ .mem-grid { grid-template-columns: repeat(3, 1fr); } }
+  .mem-card {
+    height: 105px; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 10px; font-weight: 700; font-size: 0.9rem; transition: 0.25s;
+    background: linear-gradient(135deg, #0F172A, #1E293B); border: 2px solid var(--cyan); color: var(--cyan);
+  }
+  .mem-card.flipped { background: #F8FAFC; color: #0F172A; border-color: var(--gold); }
+  .mem-card.matched { background: rgba(16,185,129,0.25); color: #6EE7B7; border-color: var(--green); cursor: default; }
+
+  .toast { text-align: center; font-weight: 900; font-size: 1.05rem; min-height: 30px; margin-top: 12px; }
+
+  .card-q { background: var(--navy); border: 2px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .card-q h3 { font-size: 1.1rem; margin-bottom: 12px; color: #FDE68A; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { background: #334155; color: #fff; border: 2px solid transparent; padding: 9px 16px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.92rem; }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.correct { background: var(--green); color: #0F172A; }
+  .btn.wrong { background: var(--red); color: #fff; }
+  .fb { margin-top: 8px; font-weight: 700; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎮 واحة المعرفة الذكية — الألعاب التفاعلية</h1>
+    <p>الدرس (1-1): المعلومات والوسائط | بإرشاد المرشد الذكي نور 🤖</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab(0)">1️⃣ لعبة صيّاد البيانات</button>
+    <button class="tab" onclick="showTab(1)">2️⃣ لعبة مطابقة المحقق</button>
+    <button class="tab" onclick="showTab(2)">3️⃣ لعبة ترتيب المتحف</button>
+    <button class="tab" onclick="showTab(3)">🏆 الاختبار النهائي (10 أسئلة)</button>
+  </div>
+
+  <!-- GAME 1: DRAG & DROP SORTING -->
+  <div class="panel active" id="p0">
+    <div class="guide-tip">🤖 المرشد نور: اسحب كل بطاقة (أو اضغط عليها ثم اضغط على الصندوق الصح) لصندوقها المناسب!</div>
+    <div class="hud">
+      <span>النقاط: <b id="g1-score">0</b></span>
+      <span>السلسلة (Combo): <b id="g1-streak">0🔥</b></span>
+      <button class="btn-main" onclick="initG1()">لعب من جديد 🔄</button>
+    </div>
+    <div class="tray" id="g1-tray"></div>
+    <div class="bins">
+      <div class="bin" data-cat="data" style="border-top:6px solid #22D3EE;">
+        <h3 style="color:#22D3EE;">📊 البيانات (Data)</h3>
+        <p>أرقام وحروف ورموز مجردة</p>
+        <div class="bin-items" id="g1-bin-data"></div>
+      </div>
+      <div class="bin" data-cat="info" style="border-top:6px solid #F59E0B;">
+        <h3 style="color:#F59E0B;">💡 المعلومات (Info)</h3>
+        <p>معنى وقيمة لاتخاذ القرار</p>
+        <div class="bin-items" id="g1-bin-info"></div>
+      </div>
+      <div class="bin" data-cat="know" style="border-top:6px solid #10B981;">
+        <h3 style="color:#10B981;">🧠 المعرفة (Knowledge)</h3>
+        <p>معلومات محللة ومنظمة</p>
+        <div class="bin-items" id="g1-bin-know"></div>
+      </div>
+    </div>
+    <div class="toast" id="g1-toast"></div>
+  </div>
+
+  <!-- GAME 2: MEMORY MATCH -->
+  <div class="panel" id="p1">
+    <div class="guide-tip">🕵️ لعبة المحقق (مطابقة البطاقات): اقلب كارتين وطابق كل موقف بالمفهوم الصح بتاعه!</div>
+    <div class="hud">
+      <span>الأزواج المتطابقة: <b id="g2-matched">0 / 6</b></span>
+      <span>عدد المحاولات: <b id="g2-moves">0</b></span>
+      <button class="btn-main" onclick="initG2()">خلط الكروت 🔄</button>
+    </div>
+    <div class="mem-grid" id="g2-grid"></div>
+    <div class="toast" id="g2-toast"></div>
+  </div>
+
+  <!-- GAME 3: MEDIA MUSEUM DRAG & DROP -->
+  <div class="panel" id="p2">
+    <div class="guide-tip">🏛️ لعبة أمين المتحف: اسحب كل وسيلة (أو اضغط عليها ثم على الركن) وحطها في ركنها الصحيح!</div>
+    <div class="hud">
+      <span>النقاط: <b id="g3-score">0</b></span>
+      <span>المتبقي: <b id="g3-left">9</b></span>
+      <button class="btn-main" onclick="initG3()">لعب من جديد 🔄</button>
+    </div>
+    <div class="tray" id="g3-tray"></div>
+    <div class="bins">
+      <div class="bin" data-cat="exp" style="border-top:6px solid #22D3EE;">
+        <h3 style="color:#22D3EE;">🎨 وسائط التعبير</h3>
+        <p>وسيلة للتعبير عن المعلومة</p>
+        <div class="bin-items" id="g3-bin-exp"></div>
+      </div>
+      <div class="bin" data-cat="trans" style="border-top:6px solid #F59E0B;">
+        <h3 style="color:#F59E0B;">📡 وسائط النقل/الإرسال</h3>
+        <p>وسيط لنقل وتبادل المعلومات</p>
+        <div class="bin-items" id="g3-bin-trans"></div>
+      </div>
+      <div class="bin" data-cat="rec" style="border-top:6px solid #10B981;">
+        <h3 style="color:#10B981;">💾 وسائط التسجيل</h3>
+        <p>لتسجيل وتخزين المعلومات</p>
+        <div class="bin-items" id="g3-bin-rec"></div>
+      </div>
+    </div>
+    <div class="toast" id="g3-toast"></div>
+  </div>
+
+  <!-- GAME 4: FINAL QUIZ -->
+  <div class="panel" id="p3">
+    <div class="hud">
+      <span>النتيجة: <b id="q-score">0 / 10</b></span>
+      <button class="btn-main" onclick="renderQuiz()">إعادة الاختبار 🔄</button>
+    </div>
+    <div id="quiz-list"></div>
+  </div>
+</div>
+
+<script>
+function showTab(idx){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active', i===idx));
+}
+
+function setupSortingGame(cfg){
+  let score = 0, streak = 0, selectedEl = null, remaining = cfg.items.length;
+  const tray = document.getElementById(cfg.trayId);
+  const toast = document.getElementById(cfg.toastId);
+  tray.innerHTML = ''; toast.textContent = '';
+  cfg.bins.forEach(b => document.getElementById(cfg.binPrefix + b).innerHTML = '');
+  if(cfg.scoreId) document.getElementById(cfg.scoreId).textContent = '0';
+  if(cfg.streakId) document.getElementById(cfg.streakId).textContent = '0🔥';
+  if(cfg.leftId) document.getElementById(cfg.leftId).textContent = remaining;
+
+  const shuffled = [...cfg.items].sort(()=>Math.random()-0.5);
+  shuffled.forEach((it, idx)=>{
+    const d = document.createElement('div');
+    d.className = 'drag-card';
+    d.textContent = it.txt;
+    d.draggable = true;
+    d.dataset.cat = it.cat;
+    d.id = cfg.trayId + '-c-' + idx;
+    d.ondragstart = e => { e.dataTransfer.setData('text/plain', d.id); selectedEl = d; };
+    d.onclick = () => {
+      document.querySelectorAll('#'+cfg.trayId+' .drag-card').forEach(x=>x.classList.remove('selected'));
+      selectedEl = (selectedEl === d) ? null : d;
+      if(selectedEl) d.classList.add('selected');
+    };
+    tray.appendChild(d);
+  });
+
+  const panel = document.getElementById(cfg.panelId);
+  panel.querySelectorAll('.bin').forEach(bin=>{
+    bin.ondragover = e => { e.preventDefault(); bin.classList.add('over'); };
+    bin.ondragleave = () => bin.classList.remove('over');
+    bin.ondrop = e => { e.preventDefault(); bin.classList.remove('over'); const id=e.dataTransfer.getData('text/plain'); handleDrop(document.getElementById(id), bin); };
+    bin.onclick = () => { if(selectedEl) handleDrop(selectedEl, bin); };
+  });
+
+  function handleDrop(card, bin){
+    if(!card || !card.parentElement || card.parentElement.id !== cfg.trayId) return;
+    const targetCat = bin.dataset.cat;
+    if(card.dataset.cat === targetCat){
+      streak++;
+      score += 10 + (streak > 1 ? 5 : 0);
+      remaining--;
+      const tag = document.createElement('span');
+      tag.className = 'mini-ok';
+      tag.textContent = card.textContent;
+      document.getElementById(cfg.binPrefix + targetCat).appendChild(tag);
+      card.remove();
+      selectedEl = null;
+      toast.style.color = '#34D399';
+      toast.textContent = remaining === 0 ? '🎉 ممتاز! خلصت كل البطاقات بنجاح!' : '✅ صح! استمر يا بطل!';
+    } else {
+      streak = 0;
+      score = Math.max(0, score - 5);
+      toast.style.color = '#FCA5A5';
+      toast.textContent = '❌ جرب صندوق تاني! ركز في التعريف.';
+    }
+    if(cfg.scoreId) document.getElementById(cfg.scoreId).textContent = score;
+    if(cfg.streakId) document.getElementById(cfg.streakId).textContent = streak + '🔥';
+    if(cfg.leftId) document.getElementById(cfg.leftId).textContent = remaining;
+  }
+}
+
+function initG1(){
+  setupSortingGame({
+    panelId:'p0', trayId:'g1-tray', binPrefix:'g1-bin-', scoreId:'g1-score', streakId:'g1-streak', toastId:'g1-toast',
+    bins:['data','info','know'],
+    items:[
+      {txt:'32° مئوية / 65% رطوبة', cat:'data'},
+      {txt:'درجات الامتحان الخام', cat:'data'},
+      {txt:'حروف ورموز مجردة', cat:'data'},
+      {txt:'توقعات الطقس غدًا', cat:'info'},
+      {txt:'نتائج تحليل القبول بالمدرسة', cat:'info'},
+      {txt:'تحليل الحرارة لـ 10 سنوات', cat:'know'},
+      {txt:'غالبًا تمطر في مايو ويونيو', cat:'know'}
+    ]
+  });
+}
+
+function initG3(){
+  setupSortingGame({
+    panelId:'p2', trayId:'g3-tray', binPrefix:'g3-bin-', scoreId:'g3-score', leftId:'g3-left', toastId:'g3-toast',
+    bins:['exp','trans','rec'],
+    items:[
+      {txt:'🖼️ صورة', cat:'exp'}, {txt:'🎥 فيديو', cat:'exp'}, {txt:'📝 نص', cat:'exp'},
+      {txt:'📺 تليفزيون', cat:'trans'}, {txt:'📻 راديو', cat:'trans'}, {txt:'🌐 الإنترنت', cat:'trans'},
+      {txt:'💾 فلاشة USB', cat:'rec'}, {txt:'☁️ التخزين السحابي', cat:'rec'}, {txt:'💿 قرص DVD', cat:'rec'}
+    ]
+  });
+}
+
+function initG2(){
+  const pairs = [
+    ['الاستمرارية', 'شائعة لا تختفي من الإنترنت'],
+    ['قابلية التكرار', 'نسخ CD موسيقى دون فقد الجودة'],
+    ['الانتشار', 'إرسال إيميل للعالم في ثوانٍ'],
+    ['معلومات أولية', 'استبيان أجريته بنفسك'],
+    ['معلومات ثانوية', 'خبر قرأته في جريدة أو موقع'],
+    ['التحقق المتبادل', 'مقارنة 3 مصادر للتأكد']
+  ];
+  let cards = [];
+  pairs.forEach((p, idx)=>{
+    cards.push({id:idx, txt:p[0]});
+    cards.push({id:idx, txt:p[1]});
+  });
+  cards.sort(()=>Math.random()-0.5);
+
+  const grid = document.getElementById('g2-grid');
+  const toast = document.getElementById('g2-toast');
+  grid.innerHTML = ''; toast.textContent = '';
+  let flipped = [], matched = 0, moves = 0, lock = false;
+  document.getElementById('g2-matched').textContent = '0 / 6';
+  document.getElementById('g2-moves').textContent = '0';
+
+  cards.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'mem-card';
+    el.textContent = '؟';
+    el.onclick = ()=>{
+      if(lock || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+      el.classList.add('flipped');
+      el.textContent = c.txt;
+      flipped.push({el, id:c.id});
+      if(flipped.length === 2){
+        moves++;
+        document.getElementById('g2-moves').textContent = moves;
+        const [a, b] = flipped;
+        if(a.id === b.id){
+          a.el.classList.add('matched'); b.el.classList.add('matched');
+          matched++;
+          document.getElementById('g2-matched').textContent = matched + ' / 6';
+          flipped = [];
+          toast.style.color = '#34D399';
+          toast.textContent = matched === 6 ? '🏆 عبقري! كشفت كل الأزواج بنجاح!' : '✅ تطابق صحيح!';
+        } else {
+          lock = true;
+          toast.style.color = '#FCA5A5';
+          toast.textContent = '❌ مش متطابقين، حاول تاني!';
+          setTimeout(()=>{
+            a.el.classList.remove('flipped'); a.el.textContent = '؟';
+            b.el.classList.remove('flipped'); b.el.textContent = '؟';
+            flipped = []; lock = false;
+          }, 850);
+        }
+      }
+    };
+    grid.appendChild(el);
+  });
+}
+
+let qScore = 0;
+function renderQuiz(){
+  qScore = 0;
+  document.getElementById('q-score').textContent = '0 / 10';
+  const items = [
+    {q:'تمثيل الحقائق باستخدام الأرقام أو الأحرف أو الرموز يُسمى:', opts:['البيانات','المعلومات','المعرفة','الوسائط'], ans:0, exp:'البيانات هي الحقائق المجردة.'},
+    {q:'أي العبارات التالية غير مناسبة كخاصية للمعلومات؟', opts:['ليس لها شكل مادي','يتغير معناها حسب المستلم','لها شكل مثل الجسم المادي','لها خاصية الانتشار'], ans:2, exp:'المعلومات ليس لها شكل أو كيان ثابت.'},
+    {q:'مقارنة المعلومات من مصادر متعددة لتحديد دقتها وموثوقيتها تُسمى:', opts:['الثقافة الإعلامية','التحقق المتبادل (Cross-checking)','الاستمرارية','التكرار'], ans:1, exp:'التحقق المتبادل يضمن دقة المعلومات الثانوية.'},
+    {q:'أي مما يلي يُعد من المعلومات الأولية؟', opts:['خبر في جريدة','كتاب مدرسي','نتائج تجربة أجريتها بنفسك','بيانات من موقع ويب'], ans:2, exp:'التجربة الشخصية المباشرة تنتج معلومات أولية.'},
+    {q:'القدرة على فهم معنى وخصائص الوسائط وتفسير المعلومات بدقة هي:', opts:['الثقافة الإعلامية','وسائط النقل','المعرفة','الانتشار'], ans:0, exp:'هذا تعريف الثقافة الإعلامية.'},
+    {q:'تُصنف الصورة والحرف النصي ضمن:', opts:['وسائط التسجيل','وسائط التعبير','وسائط النقل','البيانات الأولية'], ans:1, exp:'النص والصورة والصوت والفيديو وسائط تعبير.'},
+    {q:'يُصنف التخزين السحابي ومحرك USB ضمن:', opts:['وسائط التسجيل','وسائط التعبير','وسائط النقل','المعرفة'], ans:0, exp:'لأنها تحفظ وتسجل المعلومات.'},
+    {q:'يُصنف الراديو والهاتف والإنترنت ضمن:', opts:['وسائط التسجيل','وسائط التعبير','وسائط النقل/الإرسال','البيانات'], ans:2, exp:'تُستخدم لنقل وتبادل المعلومات.'},
+    {q:'"غالبًا ما تمطر في مايو ويونيو كل عام" نتيجة تحليل 20 عامًا يُمثل:', opts:['بيانات','معلومات','معرفة','إشاعة'], ans:2, exp:'تراكم وتحليل المعلومات بشكل منهجي ينتج معرفة.'},
+    {q:'أي سلوك يدل على الثقافة الإعلامية؟', opts:['قبول الأخبار دون مساءلة','مقارنة الخبر بأكثر من مصدر موثوق','نشر الشائعات بسرعة','تجاهل المصدر'], ans:1, exp:'التحقق والمساءلة هما أساس الثقافة الإعلامية.'}
+  ];
+  const el = document.getElementById('quiz-list');
+  el.innerHTML = '';
+  let answered = {};
+  items.forEach((it, idx)=>{
+    const card = document.createElement('div');
+    card.className = 'card-q';
+    card.innerHTML = `<h3>${idx+1}. ${it.q}</h3><div class="btns"></div><div class="fb" id="qfb-${idx}"></div>`;
+    const btns = card.querySelector('.btns');
+    it.opts.forEach((op, oi)=>{
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = op;
+      b.onclick = ()=>{
+        if(answered[idx]) return;
+        answered[idx] = true;
+        const fb = document.getElementById(`qfb-${idx}`);
+        if(oi === it.ans){
+          b.classList.add('correct'); fb.style.color = '#34D399'; fb.textContent = '✅ أحسنت! ' + it.exp;
+          qScore++; document.getElementById('q-score').textContent = `${qScore} / 10`;
+        } else {
+          b.classList.add('wrong'); btns.children[it.ans].classList.add('correct');
+          fb.style.color = '#FCA5A5'; fb.textContent = '❌ ' + it.exp;
+        }
+      };
+      btns.appendChild(b);
+    });
+    el.appendChild(card);
+  });
+}
+
+initG1(); initG2(); initG3(); renderQuiz();
+
+const params = new URLSearchParams(window.location.search);
+const g = params.get('game');
+const map = {'1': 0, '2': 1, '3': 2, 'quiz': 3, '4': 3};
+if (g && map[g] !== undefined) {
+  showTab(map[g]);
+  document.querySelector('.tabs').style.display = 'none';
+}
+</script>
+</body>
+</html>
