@@ -198,8 +198,7 @@
 let playerName = "بطل المعرفة";
 function startWithPlayer(){
   const inp = document.getElementById('student-name-input').value.trim();
-  if(!inp){ alert('من فضلك اكتب اسمك الأول!'); return; }
-  playerName = inp;
+  playerName = inp || "بطل المعرفة";
   document.getElementById('player-badge').textContent = 'اللاعب: ' + playerName + ' 🌟';
   document.getElementById('name-gate').style.display = 'none';
 }
